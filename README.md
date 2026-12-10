@@ -13,8 +13,7 @@ Data** track (December 2026).
 ![Token detail](screenshots/02-token-detail.png)
 ![Wallet view](screenshots/03-wallet.png)
 
-*Screenshots above were taken in sample mode (see "Sample mode" below);
-live screenshots from the deployed app will replace them.*
+*Screenshots above are from the live app on real CoinGecko data (10 Dec 2026).*
 
 ## What it does
 
