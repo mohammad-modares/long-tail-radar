@@ -146,7 +146,7 @@ and are never presented as live market data.
 
 Demo video (≤3 min): _link added at submission._
 
-Live app: _link added at deployment._
+Live app: https://long-tail-radar-5p7.pages.dev (API: https://long-tail-radar.onrender.com/api/health)
 
 ## License
 
