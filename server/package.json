@@ -1,0 +1,1 @@
+{"description":"Long Tail Radar API server — CoinGecko onchain data for Solana, watchlist alerts, read-only wallet view.","engines":{"node":">=22"},"name":"long-tail-radar-server","private":true,"scripts":{"start":"node src/index.js","test":"node --test"},"type":"module","version":"0.1.0"}
