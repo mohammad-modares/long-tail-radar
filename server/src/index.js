@@ -151,4 +151,23 @@ server.listen(PORT, () => {
   console.log(
     `[long-tail-radar] listening on :${PORT} — data mode: ${coingecko.sampleMode ? "SAMPLE (no COINGECKO_API_KEY)" : "live CoinGecko"}`
   );
+  // Self-register the Telegram webhook + menu button when a token is present.
+  // The token is read from the environment only and never logged.
+  if (BOT_TOKEN) {
+    const base = process.env.PUBLIC_BASE_URL || "https://long-tail-radar.onrender.com";
+    const webAppUrl = process.env.WEBAPP_URL || "https://long-tail-radar-5p7.pages.dev";
+    const api = (method, body) =>
+      fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      })
+        .then((r) => r.json())
+        .then((j) => console.log(`[telegram] ${method}: ${j.ok ? "ok" : "failed"}`))
+        .catch(() => console.log(`[telegram] ${method}: request error`));
+    api("setWebhook", { url: `${base}/api/telegram/webhook` });
+    api("setChatMenuButton", {
+      menu_button: { type: "web_app", text: "Open Radar", web_app: { url: webAppUrl } },
+    });
+  }
 });
