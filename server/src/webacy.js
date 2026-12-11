@@ -37,7 +37,10 @@ export function webacyLevelForScore(score) {
 /** Normalize a /tokens payload into the card-facing risk signal. */
 export function normalizeTokenRisk(body, now = Date.now()) {
   if (!body || typeof body !== "object") return null;
-  const score = num(body.overallRisk) ?? num(body.score) ?? num(body.riskScore);
+  if (body.data && typeof body.data === "object") body = body.data;
+  const score =
+    num(body.overallRisk) ?? num(body.score) ?? num(body.riskScore) ??
+    num(body.overall_risk) ?? num(body.risk_score) ?? num(body.risk?.score);
   if (score === null) return null;
   const tags = new Set(strList(body.tags));
   if (Array.isArray(body.issues)) {
@@ -131,8 +134,12 @@ export function createWebacy({
         startCooldown(await res.json().catch(() => null));
         return null;
       }
-      if (!res.ok) return null;
+      if (!res.ok) {
+        console.warn(`webacy tokens lookup failed: HTTP ${res.status}`);
+        return null;
+      }
       risk = normalizeTokenRisk(await res.json().catch(() => null), now());
+      if (!risk) console.warn("webacy tokens lookup: unrecognized response shape");
     } catch {
       return null;
     }
