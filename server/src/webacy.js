@@ -84,7 +84,7 @@ export function webacyAlertLine(risk) {
 }
 
 export function createWebacy({
-  apiKey = process.env.WEBACY_API_KEY,
+  apiKey = process.env.WEBACY_API_KEY || process.env.Webacy_api_key,
   baseUrl = process.env.WEBACY_API_BASE_URL || DEFAULT_BASE_URL,
   fetchFn = fetch,
   timeoutMs = 4000,
