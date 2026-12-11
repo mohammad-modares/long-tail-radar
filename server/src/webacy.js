@@ -38,27 +38,38 @@ export function webacyLevelForScore(score) {
 export function normalizeTokenRisk(body, now = Date.now()) {
   if (!body || typeof body !== "object") return null;
   if (body.data && typeof body.data === "object") body = body.data;
+  // Live /tokens shape (verified 11 Dec 2026): {risk:{score,issues|tags,…},
+  // metadata, metrics, verified, check_id, checked_at, data_as_of}.
+  const riskObj = body.risk && typeof body.risk === "object" ? body.risk : {};
   const score =
     num(body.overallRisk) ?? num(body.score) ?? num(body.riskScore) ??
-    num(body.overall_risk) ?? num(body.risk_score) ?? num(body.risk?.score);
+    num(body.overall_risk) ?? num(body.risk_score) ??
+    num(riskObj.score) ?? num(riskObj.overallRisk) ?? num(riskObj.riskScore) ??
+    num(riskObj.overall_risk) ?? num(riskObj.risk_score);
   if (score === null) return null;
-  const tags = new Set(strList(body.tags));
-  if (Array.isArray(body.issues)) {
-    for (const issue of body.issues) {
-      if (issue && typeof issue === "object") {
-        for (const tag of strList(issue.tags)) tags.add(tag);
+  const tags = new Set([...strList(body.tags), ...strList(riskObj.tags)]);
+  for (const issues of [body.issues, riskObj.issues]) {
+    if (Array.isArray(issues)) {
+      for (const issue of issues) {
+        if (issue && typeof issue === "object") {
+          for (const tag of strList(issue.tags)) tags.add(tag);
+          if (typeof issue.tag === "string" && issue.tag) tags.add(issue.tag);
+        }
       }
     }
   }
   const tagList = [...tags];
   const honeypot =
-    body.isHoneypot === true || tagList.includes("is_honeypot") || tagList.includes("honeypot");
+    body.isHoneypot === true || riskObj.isHoneypot === true ||
+    tagList.includes("is_honeypot") || tagList.includes("honeypot");
   return {
     score: Math.round(score),
     level: webacyLevelForScore(score),
     honeypot,
     tags: tagList.slice(0, 8),
-    issueCount: num(body.count) ?? (Array.isArray(body.issues) ? body.issues.length : 0),
+    issueCount:
+      num(body.count) ?? num(riskObj.count) ??
+      (Array.isArray(riskObj.issues) ? riskObj.issues.length : Array.isArray(body.issues) ? body.issues.length : 0),
     source: "webacy",
     checkedAt: new Date(now).toISOString(),
   };
@@ -142,7 +153,9 @@ export function createWebacy({
       risk = normalizeTokenRisk(body, now());
       if (!risk) {
         const keys = body && typeof body === "object" ? Object.keys(body).join(",") : typeof body;
-        console.warn(`webacy tokens lookup: unrecognized response shape (keys: ${keys})`);
+        const riskKeys =
+          body?.risk && typeof body.risk === "object" ? Object.keys(body.risk).join(",") : "";
+        console.warn(`webacy tokens lookup: unrecognized response shape (keys: ${keys}; risk: ${riskKeys})`);
       }
     } catch {
       return null;
