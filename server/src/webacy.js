@@ -138,8 +138,12 @@ export function createWebacy({
         console.warn(`webacy tokens lookup failed: HTTP ${res.status}`);
         return null;
       }
-      risk = normalizeTokenRisk(await res.json().catch(() => null), now());
-      if (!risk) console.warn("webacy tokens lookup: unrecognized response shape");
+      const body = await res.json().catch(() => null);
+      risk = normalizeTokenRisk(body, now());
+      if (!risk) {
+        const keys = body && typeof body === "object" ? Object.keys(body).join(",") : typeof body;
+        console.warn(`webacy tokens lookup: unrecognized response shape (keys: ${keys})`);
+      }
     } catch {
       return null;
     }
