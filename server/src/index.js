@@ -1,7 +1,9 @@
 // Long Tail Radar API server — zero-dependency node:http.
-// Env: PORT, COINGECKO_API_KEY, TELEGRAM_BOT_TOKEN, SOLANA_RPC_URL, ALERTS_DB_PATH, CORS_ORIGIN
+// Env: PORT, COINGECKO_API_KEY, TELEGRAM_BOT_TOKEN, SOLANA_RPC_URL, ALERTS_DB_PATH, CORS_ORIGIN,
+// WEBACY_API_KEY (optional token-risk enrichment), WEBACY_TRENDING_LIMIT (optional, default 0)
 import { createServer } from "node:http";
 import { createCoinGecko } from "./coingecko.js";
+import { createWebacy } from "./webacy.js";
 import { createStore } from "./store.js";
 import { getWalletView } from "./solana.js";
 import { validateInitData, startReply, sendBotReply } from "./telegram.js";
@@ -13,6 +15,11 @@ const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "";
 const CORS_ORIGIN = process.env.CORS_ORIGIN || "*";
 
 const coingecko = createCoinGecko();
+const webacy = createWebacy();
+// How many trending cards may trigger a live Webacy fetch (the rest
+// read the cache only). Default 0 keeps the free 500 CU/month budget
+// for token detail views and fired alerts.
+const WEBACY_TRENDING_LIMIT = Math.max(0, Number(process.env.WEBACY_TRENDING_LIMIT || 0) || 0);
 const store = createStore();
 
 function send(res, status, body) {
@@ -61,6 +68,7 @@ const server = createServer(async (req, res) => {
         service: "long-tail-radar",
         dataMode: coingecko.sampleMode ? "sample" : "live",
         telegramAlerts: BOT_TOKEN ? "enabled" : "log-only (no TELEGRAM_BOT_TOKEN)",
+        webacy: webacy.enabled ? "enabled" : "disabled (no WEBACY_API_KEY)",
         alertsPersistent: store.persistent,
         attribution: "Data: CoinGecko",
       });
@@ -68,7 +76,8 @@ const server = createServer(async (req, res) => {
 
     if (path === "/api/trending" && req.method === "GET") {
       const { sample, cards } = await coingecko.getTrending();
-      return send(res, 200, { sample, attribution: "Data: CoinGecko", cards });
+      const enriched = await webacy.enrichCards(cards, { limit: WEBACY_TRENDING_LIMIT });
+      return send(res, 200, { sample, attribution: "Data: CoinGecko", cards: enriched });
     }
 
     const tokenMatch = path.match(/^\/api\/token\/(.+)$/);
@@ -79,7 +88,8 @@ const server = createServer(async (req, res) => {
       }
       const { sample, card } = await coingecko.getPool(poolAddress);
       if (!card) return send(res, 404, { error: "Pool not found." });
-      return send(res, 200, { sample, attribution: "Data: CoinGecko", card });
+      const enriched = await webacy.enrichCard(card, { fetchMissing: true });
+      return send(res, 200, { sample, attribution: "Data: CoinGecko", card: enriched });
     }
 
     const walletMatch = path.match(/^\/api\/wallet\/(.+)$/);
@@ -145,7 +155,7 @@ const server = createServer(async (req, res) => {
   }
 });
 
-startAlertEngine({ store, coingecko, botToken: BOT_TOKEN });
+startAlertEngine({ store, coingecko, botToken: BOT_TOKEN, webacy });
 
 server.listen(PORT, () => {
   console.log(

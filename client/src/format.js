@@ -83,6 +83,18 @@ export function explainers(card) {
       body: `${card.txns24h.buys.toLocaleString()} buys and ${card.txns24h.sells.toLocaleString()} sells. This counts trades, not people — one person can make many trades.`,
     });
   }
+  if (card.webacy) {
+    const w = card.webacy;
+    const tags = w.tags?.length ? ` Signals found: ${w.tags.slice(0, 4).join(", ")}.` : "";
+    lines.push({
+      title: "Contract risk (Webacy)",
+      body:
+        `Webacy scores this token's contract ${w.score}/100 (${w.level} risk) from checks like mint/freeze authority, honeypot behavior and holder concentration.${tags}` +
+        (w.honeypot
+          ? " It is flagged as a possible honeypot — a token you can buy but may not be able to sell."
+          : " A low score means fewer of those mechanical red flags were found; it is not a guarantee about price or safety."),
+    });
+  }
   lines.push({
     title: "What a DEX pool is",
     body: `A pool is a pot of two tokens on ${card.dexName || "a decentralized exchange"}. Prices come from the ratio in the pot, not from an order book — big trades shift the ratio, and the price, immediately.`,
@@ -93,4 +105,7 @@ export function explainers(card) {
 export const RISK_LABELS = {
   low_liquidity: "Thin liquidity",
   new_pool: "New pool",
+  honeypot: "Possible honeypot",
+  webacy_high_risk: "Webacy: high token risk",
+  webacy_medium_risk: "Webacy: medium token risk",
 };

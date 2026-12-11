@@ -76,13 +76,14 @@ export async function sendBotReply({ botToken, payload, fetchFn = fetch }) {
   return { sent: true };
 }
 
-export function alertMessage(alert, changePct, currentPrice) {
+export function alertMessage(alert, changePct, currentPrice, webacyLine = null) {
   const dir = changePct >= 0 ? "up" : "down";
   const sym = alert.tokenSymbol || "token";
   return (
     `📡 <b>Long Tail Radar alert</b>\n` +
     `${sym} moved <b>${dir} ${Math.abs(changePct).toFixed(1)}%</b> since you set this alert.\n` +
     `Price now: $${currentPrice} (was $${alert.baselinePrice}).\n` +
-    `This is a price-move notification, not financial advice. Data: CoinGecko.`
+    (webacyLine ? `${webacyLine}\n` : "") +
+    `This is a price-move notification, not financial advice. Data: CoinGecko${webacyLine ? " · Risk: Webacy" : ""}.`
   );
 }

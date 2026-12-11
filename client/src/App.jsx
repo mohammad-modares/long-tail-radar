@@ -118,6 +118,12 @@ function TokenDetail({ card: initial, onBack }) {
       <h2 className="detail-title">{card.baseSymbol} <span className="muted small">{card.baseName || ""}</span></h2>
       <div className="detail-price">{fmtPrice(card.priceUsd)} <Change pct={card.priceChange24hPct} /> <span className="muted small">24h</span></div>
       <RiskBadges flags={card.riskFlags} />
+      {card.webacy && (
+        <p className="muted small">
+          🛡 Webacy token risk: <b>{card.webacy.score}/100 ({card.webacy.level})</b>
+          {card.webacy.honeypot ? " — possible honeypot" : ""}
+        </p>
+      )}
       <div className="grid">
         <div className="stat"><span>Volume 24h</span><b>{fmtUsd(card.volume24hUsd)}</b></div>
         <div className="stat"><span>Liquidity</span><b>{fmtUsd(card.liquidityUsd)}</b></div>
@@ -126,7 +132,7 @@ function TokenDetail({ card: initial, onBack }) {
         <div className="stat"><span>Buys 24h</span><b>{card.txns24h?.buys?.toLocaleString() ?? "—"}</b></div>
         <div className="stat"><span>Sells 24h</span><b>{card.txns24h?.sells?.toLocaleString() ?? "—"}</b></div>
       </div>
-      <div className="attrib">Data: CoinGecko</div>
+      <div className="attrib">Data: CoinGecko{card.webacy ? " · Risk: Webacy" : ""}</div>
       <AlertPicker card={card} />
       <h3>What this means</h3>
       {explainers(card).map((e) => (
